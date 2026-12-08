@@ -25,7 +25,7 @@ jobs:
 
       - name: Install Roblox Player for content assets
         run: |
-          brew install --cask roblox
+          brew install --cask roblox ffmpeg
           # Если папка content отсутствует внутри свежеустановленного Roblox.app,
           # раскомментируйте две строки ниже для первоначальной распаковки клиента:
           open -a Roblox --args -silent || true
