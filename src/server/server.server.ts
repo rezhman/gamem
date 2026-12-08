@@ -1,11 +1,9 @@
 import { makeHello } from "shared/module";
-import { Canvas } from "shared/CanvasDraw";
 import { Players, ReplicatedStorage, ServerStorage } from "@rbxts/services"
 import AltMake from "@rbxts/altmake";
+import Signal from "@rbxts/signal";
 
 import { export_list } from "shared/modules/lists/event/list";
-import Signal from "@rbxts/signal";
-import { InitServer } from "@rbxts/banner-notify";
 
 class init_server {
   public static init_folder_for_passes() {
@@ -30,29 +28,37 @@ class init_server {
 }
 
 function check_pass() {
-  if (!ServerStorage.FindFirstChild("server_pass")) {
+  if ( !ServerStorage.FindFirstChild("server_pass")) {
     AltMake.Make('Folder', {
       Parent: ServerStorage.FindFirstChild("server_passes"),
       Name: "server_passes",
     });
 
-    return false;
-  } else {
     return true;
+  } else {
+    return false;
   }
-}
-
-function circle() {
-
 }
 
 function boot() {
   const server_passes = init_server.init_folder_for_passes();
-  if (!check_pass()) {
+  if (check_pass()) {
+    print("Boot (init) server");
     const signals = init_server.init_events();
   }
 }
 
-task.wait(1)
-print("Boot (Init) server");
-boot()
+function startClientWatch(player: Player) {
+	bridge.FireClient(player, "RECORD");
+}
+
+const bridge = ReplicatedStorage.WaitForChild("WatcherBridge") as RemoteEvent;
+
+bridge.OnServerEvent.Connect((player, action) => {
+	if (action === "VIOLATION") {
+    warn("Anticheat, player is cheating: ", (player as Player)?.DisplayName);
+		(player as Player).Kick("You're cheating. kick you.")
+	}
+});
+
+Players.PlayerAdded.Connect(boot);

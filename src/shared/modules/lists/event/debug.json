@@ -1,3 +1,7 @@
 {
-	"events": ["server_receiver"]
+	"events": [
+	    "server_receiver",
+			"processor",
+			"anticheat"
+	]
 }
