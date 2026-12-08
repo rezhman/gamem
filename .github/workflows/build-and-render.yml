@@ -1,0 +1,64 @@
+name: Build and Render Roblox Video
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-render:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Roblox Player for content assets
+        run: |
+          brew install --cask roblox
+          # Если папка content отсутствует внутри свежеустановленного Roblox.app,
+          # раскомментируйте две строки ниже для первоначальной распаковки клиента:
+          open -a Roblox --args -silent || true
+          sleep 10 && killall RobloxPlayer || true
+
+      - name: Prepare local binaries
+        run: |
+          sudo xattr -r -c ./deps/ror ./deps/rbxmk ./deps/argon || true
+          chmod +x ./deps/ror ./deps/rbxmk ./deps/argon
+
+      - name: Build place and render video
+        env:
+          ROR_ROBLOX_CONTENT: /Applications/Roblox.app/Contents/Resources/content
+
+        run: |
+          set -euo pipefail
+          rm -rf ./out
+          npm run build
+          ./deps/argon build --xml --output ./out/prebuild.rbxlx
+          ./deps/rbxmk run --debug ./builder.luau
+          ./deps/ror video ./out/game.rbxlx \
+            --map ./out/game.rbxlx \
+            --orbit 360 \
+            --duration 4 \
+            --view front \
+            --out ./out/video
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: roblox-build-and-render
+          path: |
+            ./out/video/video.mp4
+            ./out/game.rbxlx
+          if-no-files-found: error
+          retention-days: 14
